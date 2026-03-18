@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Bank Management System</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { font-family: Arial; background:#f4f6f8; text-align:center; }
+    input, button { padding:10px; margin:5px; }
+    button { background:#007bff; color:white; border:none; }
+    #dashboard { display:none; }
+    .card { background:white; padding:15px; margin:10px; border-radius:10px; }
+  </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+  <h2>🔐 Bank Login</h2>
+  <input id="username" placeholder="Username"><br>
+  <input id="password" type="password" placeholder="Password"><br>
+  <button onclick="login()">Login</button>
+  <p id="error" style="color:red;"></p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+
+  <h2 id="welcome"></h2>
+
+  <div class="card">
+    <input id="name" placeholder="Account Holder Name">
+    <button id="createAccountBtn" onclick="createAccount()">Create Account</button>
+  </div>
+
+  <div class="card">
+    <input id="acc" placeholder="Account No">
+    <input id="amt" placeholder="Amount">
+    <button onclick="deposit()">Deposit</button>
+    <button onclick="withdraw()">Withdraw</button>
+  </div>
+
+  <div class="card">
+    <button onclick="showGraph()">Show Graph</button>
+    <canvas id="chart"></canvas>
+  </div>
+
+  <button onclick="logout()">Logout</button>
+
+</div>
+
+<script>
+
+// 👤 USERS (Demo Database)
+const users = [
+  { username: "admin", password: "12345", role: "admin" },
+  { username: "staff1", password: "11111", role: "staff" }
+];
+
+// 🏦 ACCOUNTS STORAGE
+let accounts = JSON.parse(localStorage.getItem("accounts")) || {};
+
+// 🔐 LOGIN
+function login() {
+  let user = username.value;
+  let pass = password.value;
+
+  let found = users.find(u => u.username === user && u.password === pass);
+
+  if(found){
+    localStorage.setItem("user", JSON.stringify(found));
+    showDashboard(found);
+  } else {
+    error.innerText = "Invalid Credentials";
+  }
+}
+
+// 🎯 SHOW DASHBOARD
+function showDashboard(user){
+  loginPage.style.display = "none";
+  dashboard.style.display = "block";
+
+  welcome.innerText = "Welcome " + user.username + " (" + user.role + ")";
+
+  // Role control
+  if(user.role === "staff"){
+    createAccountBtn.style.display = "none";
+  }
+}
+
+// 🔁 AUTO LOGIN
+window.onload = function(){
+  let u = JSON.parse(localStorage.getItem("user"));
+  if(u) showDashboard(u);
+}
+
+// 🚪 LOGOUT
+function logout(){
+  localStorage.removeItem("user");
+  location.reload();
+}
+
+// 🏦 CREATE ACCOUNT
+function createAccount(){
+  let accNo = "ACC" + Date.now();
+
+  accounts[accNo] = {
+    name: name.value,
+    balance: 0,
+    transactions: []
+  };
+
+  saveData();
+  alert("Account Created: " + accNo);
+}
+
+// 💰 DEPOSIT
+function deposit(){
+  let accNo = acc.value;
+  let amount = parseInt(amt.value);
+
+  if(!accounts[accNo]) return alert("Account not found");
+
+  accounts[accNo].balance += amount;
+  accounts[accNo].transactions.push({ type:"deposit", amount });
+
+  saveData();
+  alert("Deposited");
+}
+
+// 💸 WITHDRAW
+function withdraw(){
+  let accNo = acc.value;
+  let amount = parseInt(amt.value);
+
+  if(!accounts[accNo]) return alert("Account not found");
+
+  if(accounts[accNo].balance < amount) return alert("Insufficient balance");
+
+  accounts[accNo].balance -= amount;
+  accounts[accNo].transactions.push({ type:"withdraw", amount });
+
+  saveData();
+  alert("Withdrawn");
+}
+
+// 💾 SAVE DATA
+function saveData(){
+  localStorage.setItem("accounts", JSON.stringify(accounts));
+}
+
+// 📊 GRAPH
+function showGraph(){
+  let totalDeposit = 0, totalWithdraw = 0;
+
+  for(let acc in accounts){
+    accounts[acc].transactions.forEach(t=>{
+      if(t.type==="deposit") totalDeposit += t.amount;
+      else totalWithdraw += t.amount;
+    });
+  }
+
+  new Chart(chart, {
+    type: "bar",
+    data: {
+      labels: ["Deposit", "Withdraw"],
+      datasets: [{
+        data: [totalDeposit, totalWithdraw]
+      }]
+    }
+  });
+}
+
+</script>
+
+</body>
+</html>
